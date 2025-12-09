@@ -1,70 +1,61 @@
-# ResumeOptimizer
+# ResumeOptimizer — Frontend
 
-Lightweight full-stack project to parse, optimize, and export tailored resumes (frontend React + backend Express + Google Gemini AI).
+React + Vite frontend for submitting resume text and job descriptions, viewing AI-parsed results, and exporting LaTeX. Connects to the backend API to parse and tailor resumes.
 
-## Overview
-- Frontend: [resume-optimizer](resume-optimizer) — React + Vite UI for submitting resume text and job descriptions.
-- Backend: [backend](backend) — Express API that calls Google Gemini via [`parseText`](backend/services/aiService.js) and [`optimizeResume`](backend/services/aiService.js).
-
-## Quick links
-- Backend entry: [backend/index.js](backend/index.js)  
-- Backend routes: [backend/routes/resumeRoutes.js](backend/routes/resumeRoutes.js) (exposes `/api/resume/analyze` and `/api/resume/parse`)  
-- Controllers: [`tailorResume`](backend/controllers/resumeControllers.js), [`analyzeResume`](backend/controllers/resumeControllers.js) — [backend/controllers/resumeControllers.js](backend/controllers/resumeControllers.js)  
-- AI service & schema: [`parseText`](backend/services/aiService.js), [`optimizeResume`](backend/services/aiService.js), [`RESUME_PARSER_SCHEMA`](backend/utils/schema.js) — [backend/services/aiService.js](backend/services/aiService.js), [backend/utils/schema.js](backend/utils/schema.js)  
-- Utility helpers: [`cleanAIResponse`](backend/utils/aiUtils.js), [`compareTextSimilarity`](backend/utils/textUtils.js) — [backend/utils/aiUtils.js](backend/utils/aiUtils.js), [backend/utils/textUtils.js](backend/utils/textUtils.js)  
-- Frontend pages: [`Home`](resume-optimizer/src/pages/Home.jsx), [`ResumeForm`](resume-optimizer/src/pages/ResumeForm.jsx), [`ResumeOutput`](resume-optimizer/src/pages/ResumeOutput.jsx) — [resume-optimizer/src/pages/Home.jsx](resume-optimizer/src/pages/Home.jsx), [resume-optimizer/src/pages/ResumeForm.jsx](resume-optimizer/src/pages/ResumeForm.jsx), [resume-optimizer/src/pages/ResumeOutput.jsx](resume-optimizer/src/pages/ResumeOutput.jsx)  
-- Frontend config: [resume-optimizer/vite.config.js](resume-optimizer/vite.config.js), [resume-optimizer/.env](resume-optimizer/.env)
+## Quick summary
+- Framework: React (Vite)
+- UI: Tailwind + component primitives (Card, Button, Label)
+- Purpose: send resume + job description to backend, display structured results and generated LaTeX, copy or download .tex
 
 ## Prerequisites
-- Node.js (16+ recommended)
+- Node.js 16+
 - npm
-- Google Gemini API key (set as `GEMINI_API_KEY` in backend `.env`)
+- Running backend API (see backend/README). Frontend expects the backend base URL in an env variable.
 
-## Setup
+## Setup (Windows)
+1. Open terminal in this folder:
+   npm install
 
-1. Clone repo / open workspace.
+2. Create/update .env file at resume-optimizer/.env:
+   VITE_API_BASE_URL=http://localhost:5000/api
 
-2. Backend
-   - cd backend
-   - npm install
-   - Create/update [backend/.env](backend/.env) with:
-     - `GEMINI_API_KEY=your_gemini_api_key`
-     - Optionally `PORT`
-   - Run:
-     - npm run dev (uses nodemon) or npm start
+3. Run dev server:
+   npm run dev
+   Open the URL printed by Vite (usually http://localhost:5173)
 
-3. Frontend
-   - cd resume-optimizer
-   - npm install
-   - Ensure API base in [resume-optimizer/.env](resume-optimizer/.env) points to backend (default `VITE_API_BASE_URL=http://localhost:5000/api`)
-   - Run:
-     - npm run dev
-   - Open the dev URL printed by Vite (usually http://localhost:5173)
+## Available scripts
+- npm run dev — start Vite dev server
+- npm run build — build production assets (if configured)
+- npm start — (if configured) serve built app
+
+## Key files & components
+- src/pages/Home.jsx — main app shell / API wiring
+- src/pages/ResumeForm.jsx — form to submit resume and job description
+- src/pages/ResumeOutput.jsx — displays parsed JSON and generated LaTeX; supports copy/download
+- src/components/* — shared UI components (Card, Button, etc.)
+- vite.config.js — Vite config
+- .env — runtime API base (VITE_API_BASE_URL)
 
 ## Usage
-- Open the frontend, paste your resume text and a job description in the form ([`ResumeForm`](resume-optimizer/src/pages/ResumeForm.jsx)).
-- The form posts to the backend endpoint configured in [`Home`](resume-optimizer/src/pages/Home.jsx) via `API_ENDPOINT`.
-- Backend pipeline:
-  - Parse resume with [`parseText`](backend/services/aiService.js) (uses Gemini, schema: [`RESUME_PARSER_SCHEMA`](backend/utils/schema.js))
-  - Optimize / tailor resume with [`optimizeResume`](backend/services/aiService.js)
-  - Responses are returned to the frontend and displayed/exported in [`ResumeOutput`](resume-optimizer/src/pages/ResumeOutput.jsx)
+1. Start backend API.
+2. Start frontend (npm run dev).
+3. Paste resume and job description in the form and submit.
+4. Review parsed/tailored result and LaTeX output. Use "Copy Code" or "Download .tex File" in ResumeOutput.
 
-## API
-- POST /api/resume/analyze (mapped to [`tailorResume`](backend/controllers/resumeControllers.js) in [backend/routes/resumeRoutes.js](backend/routes/resumeRoutes.js))
-  - Body: { resumeText, jdText } — returns structured original and tailored JSON.
-- POST /api/resume/parse (mapped to [`analyzeResume`](backend/controllers/resumeControllers.js))  
-  - Body: { resumeText } — returns parsed JSON.
+## API contract (frontend expectations)
+- POST { VITE_API_BASE_URL }/resume/analyze
+  - Body: { resumeText, jdText }
+  - Response: JSON with parsed and tailored resume (frontend uses result object; confirm backend shape)
+- POST { VITE_API_BASE_URL }/resume/parse
+  - Body: { resumeText }
+  - Response: parsed resume JSON
 
-## Environment variables
-- Backend: [backend/.env](backend/.env) — must include `GEMINI_API_KEY`.  
-- Frontend: [resume-optimizer/.env](resume-optimizer/.env) — set `VITE_API_BASE_URL` to backend API base.
-
-## Notes & Troubleshooting
-- If the AI returns non-JSON or the parse fails, check logs printed by the backend; errors are logged in the console in [`backend/services/aiService.js`](backend/services/aiService.js) and handled in [`backend/controllers/resumeControllers.js`](backend/controllers/resumeControllers.js).
-- If frontend cannot reach backend, confirm `VITE_API_BASE_URL` and CORS (backend uses cors in [backend/index.js](backend/index.js)).
-- The expected contract for AI responses is defined in [`RESUME_PARSER_SCHEMA`](backend/utils/schema.js). Mismatches will cause JSON parse errors.
+## Troubleshooting
+- CORS or network errors: confirm backend is running and VITE_API_BASE_URL matches backend origin.
+- Unexpected AI response shape: check backend logs; the UI expects a structured JSON object (see backend/schema).
+- Clipboard/copy failing: ensure browser permission to use navigator.clipboard in secure context (https or localhost).
 
 ## Development tips
-- Use the helper [`cleanAIResponse`](backend/utils/aiUtils.js) to sanitize raw AI string responses if needed.
-- To change the frontend UI, edit components under [resume-optimizer/src/components](resume-optimizer/src/components) and pages under [resume-optimizer/src/pages](resume-optimizer/src/pages).
-
+- Modify src/pages/ResumeOutput.jsx to change LaTeX template or add download formats (PDF generation requires server-side tooling).
+- Use the backend's schema (backend/utils/schema.js) to update frontend parsing/validation if AI schema changes.
+- Add client-side validation for form inputs to improve UX.
